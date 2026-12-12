@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Consistency Test</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+    table { border-collapse: collapse; width: 100%; font-size: 13px; }
+    th, td { border: 1px solid #ccc; padding: 6px; text-align: left; vertical-align: top; }
+    th { background: #f0f0f0; }
+    .ok { color: #2f855a; font-weight: bold; }
+    .bad { color: #c53030; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Consistency Test: Colab vs App</h1>
+  <p>5 line tests from <code>metadata.json</code>. Probability in the app must be the same with Google Colab results.</p>
+  <table>
+    <tr>
+      <th>#</th><th>Input</th><th>Real stroke</th>
+      {% for k in models %}<th>Model {{ k }}: Colab</th><th>Model {{ k }}: App</th><th>Matched?</th>{% endfor %}
+    </tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.no }}</td>
+      <td>{% for c, v in r.input.items() %}{{ c }}={{ v }}<br>{% endfor %}</td>
+      <td>{{ r.stroke_asli }}</td>
+      {% for k in models %}
+      <td>{{ r[k].colab }}</td><td>{{ r[k].app }}</td>
+      <td class="{{ 'ok' if r[k].cocok else 'bad' }}">{{ '✔ yes' if r[k].cocok else '✘ no' }}</td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </table>
+  <p><a href="/">← Back to the app</a></p>
+</body>
+</html>

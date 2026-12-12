@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Prediksi Risiko Stroke</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; color: #222; }
+    .disclaimer { background: #fff3cd; border: 1px solid #e0c36a; padding: 10px 14px; border-radius: 6px; }
+    form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; margin-top: 18px; }
+    label { font-weight: bold; font-size: 14px; display: block; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 7px; box-sizing: border-box; }
+    .full { grid-column: 1 / -1; }
+    button { padding: 10px; font-size: 16px; background: #2b6cb0; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    .errors { background: #fde2e2; border: 1px solid #e08a8a; padding: 10px 14px; border-radius: 6px; }
+    .warn { background: #eef3fb; border: 1px solid #9fb6d9; padding: 10px 14px; border-radius: 6px; }
+    .result { margin-top: 20px; padding: 14px; border-radius: 6px; border: 2px solid; }
+    .pos { border-color: #c53030; background: #fff5f5; }
+    .neg { border-color: #2f855a; background: #f0fff4; }
+    small { color: #666; }
+    .buttons { display: flex; gap: 12px; }
+    .buttons button { flex: 1; }
+    .btn-clear { flex: 1; padding: 10px; font-size: 16px; text-align: center; text-decoration: none;
+                 background: #e2e8f0; color: #222; border-radius: 6px; }
+    .btn-clear:hover { background: #cbd5e0; }
+  </style>
+</head>
+<body>
+  <h1>Stroke Risk Prediction</h1>
+  <p class="disclaimer">⚠️ <b>This app is made only for academic purposes, this is NOT a medical diagnostic tool.</b>
+    The result must not be used for medical decisions. Consult with a medical professional.</p>
+
+  {% if errors %}
+  <div class="errors"><b>Input denied:</b>
+    <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  {% if result %}
+  <div class="result {{ 'pos' if result.positive else 'neg' }}">
+    <p><b>Model:</b> {{ result.model_key }} — {{ result.model_name }}</p>
+    <p><b>Stroke probability:</b> {{ '%.4f' % result.proba }} ({{ '%.2f' % (result.proba * 100) }}%)</p>
+    <p><b>Threshold τ:</b> {{ result.threshold }}</p>
+    <p><b>Decision:</b> {{ result.decision }}
+      <small>(probability {{ '≥' if result.positive else '<' }} τ)</small></p>
+  </div>
+  {% endif %}
+
+  {% if warnings %}
+  <div class="warn"><ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>
+  {% endif %}
+
+  <form action="/predict" method="post">
+    <div>
+      <label>{{ labels.gender }}</label>
+      <select name="gender">
+        {% for o in cat.gender %}<option value="{{ o }}" {{ 'selected' if form.get('gender') == o }}>{{ o }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label>{{ labels.age }} (years old)</label>
+      <input name="age" value="{{ form.get('age', '') }}" placeholder="ex. 67">
+    </div>
+    <div>
+      <label>{{ labels.hypertension }}</label>
+      <select name="hypertension">
+        <option value="0" {{ 'selected' if form.get('hypertension') == '0' }}>0 — No</option>
+        <option value="1" {{ 'selected' if form.get('hypertension') == '1' }}>1 — Yes</option>
+      </select>
+    </div>
+    <div>
+      <label>{{ labels.heart_disease }}</label>
+      <select name="heart_disease">
+        <option value="0" {{ 'selected' if form.get('heart_disease') == '0' }}>0 — No</option>
+        <option value="1" {{ 'selected' if form.get('heart_disease') == '1' }}>1 — Yes</option>
+      </select>
+    </div>
+    <div>
+      <label>{{ labels.ever_married }}</label>
+      <select name="ever_married">
+        {% for o in cat.ever_married %}<option value="{{ o }}" {{ 'selected' if form.get('ever_married') == o }}>{{ o }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label>{{ labels.work_type }}</label>
+      <select name="work_type">
+        {% for o in cat.work_type %}<option value="{{ o }}" {{ 'selected' if form.get('work_type') == o }}>{{ o }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label>{{ labels.Residence_type }}</label>
+      <select name="Residence_type">
+        {% for o in cat.Residence_type %}<option value="{{ o }}" {{ 'selected' if form.get('Residence_type') == o }}>{{ o }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label>{{ labels.avg_glucose_level }} (mg/dL)</label>
+      <input name="avg_glucose_level" value="{{ form.get('avg_glucose_level', '') }}" placeholder="ex. 105.5">
+    </div>
+    <div>
+      <label>{{ labels.bmi }} <small>(blank is allowed)</small></label>
+      <input name="bmi" value="{{ form.get('bmi', '') }}" placeholder="ex. 28.1">
+    </div>
+    <div>
+      <label>{{ labels.smoking_status }}</label>
+      <select name="smoking_status">
+        {% for o in cat.smoking_status %}<option value="{{ o }}" {{ 'selected' if form.get('smoking_status') == o }}>{{ o }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="full">
+      <label>Choose a machine learning model</label>
+      <select name="model">
+        {% for k, m in models.items() %}
+        <option value="{{ k }}" {{ 'selected' if form.get('model', chosen) == k }}>
+          Model {{ k }} — {{ m.name }} (τ = {{ m.threshold }}){{ ' • chosen' if k == chosen }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="full buttons">
+      <button type="submit">Predict</button>
+      <a href="/" class="btn-clear">Clear</a>
+    </div>
+  </form>
+
+  <p><small><a href="/uji-konsistensi">Consistency test with Google Colab →</a></small></p>
+</body>
+</html>
